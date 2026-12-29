@@ -1,0 +1,128 @@
+name: SCP monorepo CI
+
+on:
+  push:
+    branches: ["feat/scp-*", "fix/scp-*", "perf/scp-*", "test/scp-*", integration/v1, main]
+    paths: ["server/**", "client/**", ".github/workflows/**", "tools/**"]
+  pull_request:
+    branches: [integration/v1, main]
+    paths: ["server/**", "client/**", ".github/workflows/**", "tools/**"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-checks:
+    name: Root workflow checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tools/release -p test_rehome.py -v
+      - run: python tools/release/rehome_server_ci.py --check
+      - name: Lint active workflows
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" -color
+
+  server:
+    name: All Hybrid and SCP checks
+    uses: ./.github/workflows/server-ci.yml
+
+  client:
+    name: Client build and tests — Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      HORIZON_TELEMETRY_URL: "off"
+      CARGO_INCREMENTAL: "0"
+    defaults:
+      run:
+        working-directory: client
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned client Rust
+        run: |
+          $version = (Get-Content tools/ci/rust-version -Raw).Trim()
+          rustup toolchain install $version --profile minimal --component rustfmt,clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client -> target
+          shared-key: scp-client-tests
+      - name: Layer and address invariants
+        run: |
+          python tools/check_layers.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/check_addresses.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: cargo fmt --all -- --check
+      - name: Build real game and control-socket client
+        run: cargo build --locked -p horizon-game --bin horizon-client -p horizon-ctl --bin horizon-ctl -p horizon-official --bin horizon-official
+      - name: Client lint
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: All client workspace tests (including doctests)
+        run: cargo test --workspace --locked
+
+  launcher:
+    name: Launcher build and tests — Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      HORIZON_TELEMETRY_URL: "off"
+      HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+      CARGO_INCREMENTAL: "0"
+    defaults:
+      run:
+        working-directory: client
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned client Rust
+        run: |
+          $version = (Get-Content tools/ci/rust-version -Raw).Trim()
+          rustup toolchain install $version --profile minimal --component rustfmt,clippy
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/launcher -> target
+          shared-key: scp-launcher-tests
+      - run: cargo fmt --manifest-path launcher/Cargo.toml --all -- --check
+      - name: Build (an empty public MSA ID is allowed only for validation)
+        run: cargo build --manifest-path launcher/Cargo.toml --locked
+      - run: cargo clippy --manifest-path launcher/Cargo.toml --all-targets --locked -- -D warnings
+      - run: cargo test --manifest-path launcher/Cargo.toml --locked
+
+  plugins:
+    name: Native SCP library — ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows, runner: windows-latest}
+          - {platform: linux, runner: ubuntu-latest}
+    defaults:
+      run:
+        working-directory: server
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server/plugins/scp -> target
+          shared-key: scp-native-${{ matrix.platform }}
+      - run: cargo build --manifest-path plugins/scp/Cargo.toml --locked -p scp-bundle
+      - run: cargo test --manifest-path plugins/scp/Cargo.toml --workspace --locked
