@@ -1,6 +1,21 @@
 Hybrid
 Copyright 2026 Hybrid Contributors
 
+Based on Soulshale
+Copyright 2026 Hannes Thöne
+Upstream: https://github.com/hthoene/soulshale
+The Hybrid fork renamed the project and Rust crates; the upstream authorship and
+Apache-2.0 licence continue to apply.
+
+Native plugin source ports
+--------------------------
+scripts/plugin-source.py obtains the exact revisions in plugins.lock from
+hthoene/soulshale-voice, soulshale-trim, soulshale-tablist and soulshale-distant.
+It keeps their original licences, copyright and repository URLs, and prepares a
+separate namespace-only source port against this checkout's SDK. The downloaded
+sources are not vendored. Each prepared copy records its source and changed-file
+checksums in HYBRID-PORT.json.
+
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Minecraft
