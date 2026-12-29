@@ -356,6 +356,14 @@ pub struct PlayerRoleState {
 }
 
 impl PlayerRoleState {
+    /// The Minecraft meter is a projection, not a second damage pool.
+    pub fn native_health(&self) -> f32 {
+        if !self.hp.is_finite() || !self.max_hp.is_finite() || self.max_hp <= 0.0 {
+            return 0.0;
+        }
+        20.0 * (self.hp / self.max_hp).clamp(0.0, 1.0)
+    }
+
     pub fn from_role(uuid: Uuid, role: RoleId) -> Self {
         let prof = profile_for(role);
         Self {

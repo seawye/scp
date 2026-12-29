@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use hybrid_plugin::abi::events::interact;
 use hybrid_plugin::abi::game_mode;
 use hybrid_plugin::prelude::*;
-use hybrid_plugin::{Concurrent, ConcurrentPlugin, Damage, Invocation, network, scheduler};
+use hybrid_plugin::{Concurrent, ConcurrentPlugin, Invocation, network, scheduler};
 use scp_admin::{
     AuditLogger, exec_facility_blackout, exec_forceclass_cmd, exec_round_cmd, exec_warhead_cmd,
     parse_role_name, parse_scp_kind_role, parse_zone_name, perms as admin_perms,
@@ -25,6 +25,9 @@ use scp_protocol::{
     channels,
 };
 use scp_roles::{are_hostile, profile_for, uuid_from_bytes};
+
+mod gameplay;
+use gameplay::{refresh_inventory, register_gameplay_events, sync_health};
 
 struct RuntimeState {
     world: Mutex<ScpGameWorld>,
@@ -287,6 +290,7 @@ fn register_event_handlers(
     register_lifecycle_and_move_events(load, rt)?;
     register_comms_and_combat_events(load, rt)?;
     register_interaction_events(load, rt)?;
+    register_gameplay_events(load, rt)?;
     Ok(())
 }
 
@@ -455,39 +459,6 @@ fn register_comms_and_combat_events(
             Ok(())
         })?;
 
-    let rt_dmg = Arc::clone(rt);
-    load.on::<event::EntityDamage>().handle(move |_, _ctx, e| {
-        let victim = e.entity();
-        let attacker = e.attacker();
-        if rt_dmg
-            .god_players
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .contains(&victim.to_u128())
-        {
-            e.cancel();
-            return Ok(());
-        }
-        let w = rt_dmg.lock_world();
-        if w.handshake.status_of_player(victim) == scp_core::HandshakeStatus::PendingLimbo {
-            e.cancel();
-            return Ok(());
-        }
-        if !attacker.is_nil()
-            && let (Some(att), Some(vic)) = (
-                w.players.get(&attacker.to_u128()),
-                w.players.get(&victim.to_u128()),
-            )
-            && !are_hostile(
-                profile_for(att.role_state.role).faction,
-                profile_for(vic.role_state.role).faction,
-            )
-        {
-            e.cancel();
-        }
-        Ok(())
-    })?;
-
     let rt_death = Arc::clone(rt);
     load.on::<event::PlayerDeath>().handle(move |_, ctx, e| {
         let victim = e.player();
@@ -536,9 +507,20 @@ fn register_interaction_events(
 fn handle_player_interact(
     rt: &Arc<RuntimeState>,
     ctx: &Ctx<'_>,
-    e: &hybrid_plugin::event::InteractEvent<'_>,
+    e: &mut hybrid_plugin::event::InteractEvent<'_>,
 ) {
     let player = e.player();
+    if !refresh_inventory(rt, ctx, player) {
+        e.cancel();
+        return;
+    }
+    // Native apple eating / lantern placement must not bypass SCP item consumption.
+    if e.item()
+        .to_owned()
+        .is_ok_and(|s| gameplay::item_identity(&s).is_some())
+    {
+        e.cancel();
+    }
     if e.action() == interact::USE_ON_BLOCK {
         let pos = e.pos();
         let door_hit = {
@@ -563,6 +545,7 @@ fn handle_player_interact(
             })
         };
         if let Some((effects, seq, handle)) = door_hit {
+            e.cancel();
             apply_effects(rt, Some(ctx), handle, effects, seq);
             return;
         }
@@ -785,6 +768,12 @@ fn handle_play_plugin_message(
         return;
     };
 
+    if !matches!(packet, ScpPacket::Handshake(_))
+        && (!rt.lock_world().handshake.should_send_scp_payloads(player)
+            || !refresh_inventory(rt, ctx, player))
+    {
+        return;
+    }
     let (pending_effects, seq, handle) = match packet {
         ScpPacket::Handshake(_) => {
             let actions = {
@@ -828,11 +817,7 @@ fn handle_play_plugin_message(
         }
         ScpPacket::Facility(FacilityMsg::WarheadSwitch { action }) => {
             let mut w = rt.lock_world();
-            let mut eff = Vec::new();
-            if w.facility.warhead.handle_action(action).is_ok() {
-                let msg = w.facility.warhead.to_wire();
-                eff.push(GameEffect::BroadcastPacket(ScpPacket::Facility(msg)));
-            }
+            let eff = w.handle_warhead_switch(player, action);
             let seq = w.alloc_seq();
             (eff, seq, w.world_handle)
         }
@@ -974,7 +959,10 @@ fn apply_item_use(
         };
         (rec.role_state.role, rec.pos)
     };
-    if shooter_role == RoleId::Spectator || shooter_role.is_scp() {
+    if w.phase != RoundPhase::ActiveRound
+        || shooter_role == RoleId::Spectator
+        || shooter_role.is_scp()
+    {
         return effects;
     }
     let out = {
@@ -998,6 +986,20 @@ fn apply_item_use(
         to: player,
         packet: ScpPacket::Items(out.result_msg),
     });
+    if out.consumed {
+        effects.push(GameEffect::ConsumeItem {
+            player,
+            kind: item_kind,
+        });
+    }
+    if out.hp_delta != 0.0
+        && let Some(rec) = w.players.get(&key)
+    {
+        effects.push(GameEffect::SyncHealth {
+            player,
+            health: rec.role_state.native_health(),
+        });
+    }
     if out.spawn_scp018 {
         w.scp018_orbs.push(Scp018Orb {
             id: w.global_tick,
@@ -1321,7 +1323,7 @@ fn apply_effects(
             }
             GameEffect::KillPlayer {
                 victim,
-                killer,
+                killer: _,
                 reason,
             } => {
                 if rt
@@ -1332,14 +1334,15 @@ fn apply_effects(
                 {
                     continue;
                 }
-                if let Some(c) = ctx {
-                    let mut dmg = Damage::generic();
-                    if let Some(k) = killer {
-                        dmg = dmg.by(k);
-                    }
-                    let _ = c.entity(victim).damage(10_000.0, &dmg);
+                let (next, s) = {
+                    let mut w = rt.lock_world();
+                    let next = w.damage_player(victim, f32::MAX);
+                    (next, w.alloc_seq())
+                };
+                if ctx.is_some() {
                     let _ = Player::new(victim).send(Text::plain(format!("You died: {reason}")));
                 }
+                apply_effects(rt, ctx, world_handle, next, s);
             }
             GameEffect::DamagePlayer {
                 victim,
@@ -1354,31 +1357,28 @@ fn apply_effects(
                 {
                     continue;
                 }
-                let mut died = false;
-                {
+                let (next, s) = {
                     let mut w = rt.lock_world();
-                    if let Some(rec) = w.players.get_mut(&victim.to_u128()) {
-                        if rec.role_state.role == RoleId::Spectator {
-                            continue;
-                        }
-                        rec.role_state.hp = (rec.role_state.hp - amount).max(0.0);
-                        if rec.role_state.hp <= 0.0 {
-                            died = true;
-                        }
-                    }
-                }
+                    let next = w.damage_player(victim, amount);
+                    (next, w.alloc_seq())
+                };
+                apply_effects(rt, ctx, world_handle, next, s);
+            }
+            GameEffect::SyncHealth { player, health } => {
                 if let Some(c) = ctx {
-                    let scaled = (amount / 5.0).max(1.0);
-                    let _ = c.entity(victim).damage(scaled, &Damage::generic());
+                    sync_health(c, player, health);
                 }
-                if died {
-                    let (death_eff, dseq) = {
-                        let mut w = rt.lock_world();
-                        let eff = w.on_player_death(victim);
-                        let s = w.alloc_seq();
-                        (eff, s)
-                    };
-                    apply_effects(rt, ctx, world_handle, death_eff, dseq);
+            }
+            GameEffect::ConsumeItem { player, kind } => {
+                if let Some(c) = ctx
+                    && let Err(err) = gameplay::consume_inventory_item(c, player, kind)
+                {
+                    hybrid_plugin::warn!("scp-bundle: inventory consumption failed: {err}");
+                }
+            }
+            GameEffect::SpawnItem { kind, tier, pos } => {
+                if ctx.is_some() {
+                    gameplay::dispatch_spawn_item(rt, world_handle, kind, tier, pos);
                 }
             }
             GameEffect::SyncDoorsToWorld => {
@@ -1394,10 +1394,8 @@ fn apply_effects(
                 }
             }
             GameEffect::CleanupDroppedEntities(uuids) => {
-                if let Some(c) = ctx {
-                    for id in uuids {
-                        let _ = c.entity(id).remove();
-                    }
+                if ctx.is_some() {
+                    gameplay::dispatch_cleanup(world_handle, uuids);
                 }
             }
             GameEffect::ReleaseConfigHold(conn) => {
@@ -1417,10 +1415,24 @@ fn apply_effects(
 }
 
 fn apply_assign_role(ctx: Option<&Ctx<'_>>, player: Uuid, role: RoleId, spawn: &Location) {
+    if ctx.is_none() {
+        return;
+    }
+    let spawn = *spawn;
+    if let Err(err) = scheduler::run_on(Owner::of_entity(player), 0, move |owned| {
+        apply_assign_role_owned(owned, player, role, &spawn);
+        Ok(())
+    }) {
+        hybrid_plugin::warn!("scp-bundle: role assignment dispatch failed: {err}");
+    }
+}
+
+fn apply_assign_role_owned(ctx: &Ctx<'_>, player: Uuid, role: RoleId, spawn: &Location) {
     let p = Player::new(player);
     let _ = p.move_to(spawn);
     let prof = profile_for(role);
-    if let Some(c) = ctx {
+    {
+        let c = ctx;
         let pm = c.player(player);
         let gm = if role == RoleId::Spectator {
             game_mode::SPECTATOR
@@ -1429,12 +1441,12 @@ fn apply_assign_role(ctx: Option<&Ctx<'_>>, player: Uuid, role: RoleId, spawn: &
         };
         let _ = pm.set_game_mode(i64::from(gm));
         let _ = pm.set_walk_speed(prof.walk_speed);
-        let _ = pm.entity().set_health(20.0);
+        sync_health(c, player, 20.0);
         let _ = pm.entity().set_invisible(false);
 
         let empty = ItemStack::from_handle(hybrid_plugin::abi::item_stack::EMPTY);
-        for slot_idx in 0..9 {
-            let _ = pm.entity().set_slot(&format!("hotbar.{slot_idx}"), &empty);
+        for slot_name in gameplay::inventory_slots() {
+            let _ = pm.entity().set_slot(&slot_name, &empty);
         }
         for (idx, entry) in prof.loadout.iter().take(9).enumerate() {
             if let Ok(stack) = build_item_stack(entry.item, entry.count, entry.keycard_tier) {

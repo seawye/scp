@@ -157,6 +157,7 @@ pub struct PlayerItemEffects {
     pub flashlight_on: bool,
     pub micro_hid_charge: u16,
     pub owned_items: BTreeMap<u8, u8>,
+    pub keycard_tiers: Vec<KeycardTier>,
     pub item_cooldowns_ms: BTreeMap<u8, u16>,
     pub weapon_ammo: BTreeMap<u8, u16>,
     pub weapon_reload_ms: BTreeMap<u8, u16>,
@@ -180,6 +181,45 @@ impl PlayerItemEffects {
         if kind == ScpItemKind::MicroHid {
             self.micro_hid_charge = 100;
         }
+    }
+
+    /// Refresh ownership from the server inventory without resetting cooldowns or ammo.
+    pub fn replace_inventory(&mut self, items: &[(ScpItemKind, u8, KeycardTier)]) -> KeycardTier {
+        self.owned_items.clear();
+        self.keycard_tiers.clear();
+        let mut tier = KeycardTier::None;
+        for &(kind, count, card) in items {
+            let owned = self.owned_items.entry(kind as u8).or_default();
+            *owned = owned.saturating_add(count);
+            if count > 0 && kind == ScpItemKind::Keycard {
+                tier = tier.max(card);
+                self.keycard_tiers.push(card);
+            }
+            if count > 0
+                && let Some(spec) = firearm_spec(kind)
+            {
+                self.weapon_ammo.entry(kind as u8).or_insert(spec.mag_size);
+            }
+        }
+        tier
+    }
+
+    pub fn grant_keycard(&mut self, tier: KeycardTier, count: u8) {
+        self.grant_item(ScpItemKind::Keycard, count);
+        if count > 0 {
+            self.keycard_tiers.push(tier);
+        }
+    }
+
+    /// Card tiers are not a linear permission hierarchy (Guard lacks Scientist's containment 2).
+    pub fn card_for_permissions(&self, required: u16) -> Option<KeycardTier> {
+        if !self.has_item(ScpItemKind::Keycard) {
+            return None;
+        }
+        self.keycard_tiers
+            .iter()
+            .copied()
+            .find(|&tier| keycard_permissions(tier) & required == required)
     }
 
     pub fn has_item(&self, kind: ScpItemKind) -> bool {
@@ -668,3 +708,6 @@ mod tests {
         assert_eq!(hit.damage_hit, Some(320.0));
     }
 }
+
+#[cfg(test)]
+mod inventory_tests;

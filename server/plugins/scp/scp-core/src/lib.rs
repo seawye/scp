@@ -1,6 +1,7 @@
 //! Core SCP round state machine, rate-limit coalescing, win conditions, mid-round disconnect
 //! handling, deterministic `RoundEnding -> Lobby` reset, and `scp:handshake/v1` gatekeeper.
 
+mod gameplay;
 pub mod handshake;
 pub mod service;
 
@@ -156,6 +157,20 @@ pub enum GameEffect {
         victim: Uuid,
         amount: f32,
         reason: String,
+    },
+    /// Project authoritative role HP onto the native health meter; never apply damage twice.
+    SyncHealth {
+        player: Uuid,
+        health: f32,
+    },
+    ConsumeItem {
+        player: Uuid,
+        kind: ScpItemKind,
+    },
+    SpawnItem {
+        kind: ScpItemKind,
+        tier: KeycardTier,
+        pos: Vec3,
     },
     SyncDoorsToWorld,
     CleanupDroppedEntities(Vec<Uuid>),
@@ -325,7 +340,14 @@ impl ScpGameWorld {
         self.entities.reset_for_new_round(self.round_seed);
         self.comms.reset_for_new_round();
         self.scp018_orbs.clear();
+        effects.push(GameEffect::CleanupDroppedEntities(
+            self.dropped_items
+                .iter()
+                .filter_map(|d| d.entity_uuid)
+                .collect(),
+        ));
         self.dropped_items.clear();
+        effects.extend(self.round_item_spawns());
 
         let uuids: Vec<Uuid> = self.players.values().map(|p| p.uuid).collect();
         let assigned = assign_initial_roles(&uuids, self.round_seed);
@@ -369,7 +391,11 @@ impl ScpGameWorld {
             rec.role_state = PlayerRoleState::from_role(uuid, role);
             rec.effects = PlayerItemEffects::new();
             for entry in prof.loadout {
-                rec.effects.grant_item(entry.item, entry.count);
+                if entry.item == ScpItemKind::Keycard {
+                    rec.effects.grant_keycard(entry.keycard_tier, entry.count);
+                } else {
+                    rec.effects.grant_item(entry.item, entry.count);
+                }
                 rec.effects.init_weapon(entry.item);
             }
             rec.keycard_tier = max_keycard;
@@ -596,6 +622,10 @@ impl ScpGameWorld {
                 if hp_delta != 0.0 {
                     rec.role_state.hp =
                         (rec.role_state.hp + hp_delta).clamp(0.0, rec.role_state.max_hp);
+                    effects.push(GameEffect::SyncHealth {
+                        player: rec.uuid,
+                        health: rec.role_state.native_health(),
+                    });
                     if rec.role_state.hp <= 0.0 {
                         effects.push(GameEffect::KillPlayer {
                             victim: rec.uuid,
@@ -929,6 +959,13 @@ impl ScpGameWorld {
     pub fn on_player_death(&mut self, victim: Uuid) -> Vec<GameEffect> {
         let mut effects = Vec::new();
         let key = victim.to_u128();
+        if self
+            .players
+            .get(&key)
+            .is_none_or(|p| p.role_state.role == RoleId::Spectator)
+        {
+            return effects;
+        }
         self.entities.pocket_dimension.captives.remove(&key);
         if let Some(s096) = &mut self.entities.scp096 {
             s096.targets.remove(&key);
@@ -953,8 +990,27 @@ impl ScpGameWorld {
         let Some(rec) = self.players.get(&player.to_u128()) else {
             return Vec::new();
         };
+        let distance = dist_sq(
+            rec.pos,
+            Vec3 {
+                x: f64::from(pos.x) + 0.5,
+                y: f64::from(pos.y),
+                z: f64::from(pos.z) + 0.5,
+            },
+        );
+        if !self.can_interact(player) || !distance.is_finite() || distance > 4.0 * 4.0 {
+            return Vec::new();
+        }
         let is_106 = rec.role_state.role == RoleId::Scp106;
-        let tier = rec.keycard_tier;
+        let required = self
+            .facility
+            .doors
+            .get(&(pos.x, pos.y, pos.z))
+            .map_or(0, |door| door.required_perms);
+        let tier = rec
+            .effects
+            .card_for_permissions(required)
+            .unwrap_or(KeycardTier::None);
         match self.facility.interact_door(pos, tier, is_106) {
             Ok(msg) => vec![
                 GameEffect::SyncDoorsToWorld,
