@@ -17,6 +17,10 @@ class OriginalServerChecksTests(unittest.TestCase):
         self.assertIn("cargo xtask golden check", generated)
         self.assertIn("shard: [1, 2, 3]", generated)
         self.assertNotIn("actions: write", generated)
+        scp = generated.split("\n  scp-plugins:", 1)[1]
+        self.assertIn("if: needs.changes.outputs.check == 'true'\n", scp)
+        self.assertNotIn("startsWith(github.head_ref, 'scp/')", scp)
+        self.assertIn("github.ref == 'refs/heads/integration/v1'", generated)
 
 
 if __name__ == "__main__":

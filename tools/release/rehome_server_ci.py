@@ -18,6 +18,17 @@ def generate() -> str:
     text = text[:start] + "\non:\n  workflow_call:\n" + text[end:]
     text = text.replace("name: CI\n", "name: Server — full original Hybrid CI\n", 1)
     text = text.replace("group: ci-", "group: server-ci-${{ github.workflow }}-")
+    # Original optional dev artifacts/caches now have an integration branch.
+    text = text.replace("github.ref == 'refs/heads/dev'",
+                        "(github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1')")
+    old_scp = ("if: needs.changes.outputs.check == 'true' && (github.event_name == 'workflow_dispatch' || "
+               "startsWith(github.ref, 'refs/heads/scp/') || startsWith(github.head_ref, 'scp/') || "
+               "startsWith(github.base_ref, 'scp/'))")
+    if old_scp not in text:
+        raise ValueError("Original SCP job guard changed; review the rehoming adapter")
+    # The calling root workflow already owns branch/path filters. Never skip SCP
+    # checks merely because our integration branches use feat/scp-* instead of scp/*.
+    text = text.replace(old_scp, "if: needs.changes.outputs.check == 'true'")
     text = text.replace("\njobs:\n", "\ndefaults:\n  run:\n    shell: bash\n    working-directory: server\n\njobs:\n", 1)
     text = re.sub(r"hashFiles\(([^)]+)\)", lambda m: "hashFiles(" + re.sub(
         r"'(!?)([^']+)'", lambda p: "'" + p[1] + "server/" + p[2] + "'", m[1]) + ")", text)

@@ -219,7 +219,7 @@ jobs:
         with:
           workspaces: server -> target
           # Dev (and manual runs, to measure a branch warm) write the cache; others read it.
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The tools the steps below rely on (scripts/ci-tools.sh): one that an install step
       # above did not really install fails here, by name.
       - name: Tools present
@@ -258,7 +258,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch, above
       # all the optimised world generation, come from the cache instead of being rebuilt.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -339,7 +339,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch, above
       # all the optimised world generation, come from the cache instead of being rebuilt.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -413,7 +413,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch, above
       # all the optimised world generation, come from the cache instead of being rebuilt.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -477,7 +477,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch, above
       # all the optimised world generation, come from the cache instead of being rebuilt.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -550,7 +550,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-xwin
@@ -624,7 +624,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch, above
       # all the optimised world generation, come from the cache instead of being rebuilt.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -686,7 +686,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       # The workspace crates through sccache (GitHub cache): crates a change does not touch come
       # from the cache instead of being optimised again.
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -707,7 +707,7 @@ jobs:
       # them and shows their log.
       - name: Side builds (start)
         env:
-          DEV_BINARIES: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev') }}
+          DEV_BINARIES: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1')) }}
         run: |
           side="$RUNNER_TEMP/side"
           export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/server/target/side" SCCACHE_SERVER_PORT=4227
@@ -753,7 +753,7 @@ jobs:
         run: cargo xtask join-stall --loadbot "$SIDE_TARGET/release-fast/loadbot"
       # Keep the artifact name stable for consumers of development builds.
       - name: Development binaries
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1'))
         run: |
           out=target/dev-binaries
           mkdir -p "$out"
@@ -777,7 +777,7 @@ jobs:
             test -s "$out/plugins/hybrid-$name.soul"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1'))
         with:
           name: testserver-bin
           path: server/target/dev-binaries
@@ -791,7 +791,7 @@ jobs:
   replay-kit:
     name: Replay kit
     needs: changes
-    if: needs.changes.outputs.check == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/dev'))
+    if: needs.changes.outputs.check == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1')))
     continue-on-error: true
     runs-on: ubuntu-latest
     env:
@@ -826,7 +826,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: server -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || github.event_name == 'workflow_dispatch' }}
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
           version: v0.19.0
@@ -877,7 +877,7 @@ jobs:
   scp-plugins:
     name: SCP plugins
     needs: changes
-    if: needs.changes.outputs.check == 'true' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/scp/') || startsWith(github.head_ref, 'scp/') || startsWith(github.base_ref, 'scp/'))
+    if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -892,7 +892,7 @@ jobs:
         with:
           key: scp-plugins
           workspaces: server/plugins/scp -> target
-          save-if: ${{ github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/heads/scp/') || github.event_name == 'workflow_dispatch' }}
+          save-if: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/integration/v1') || startsWith(github.ref, 'refs/heads/scp/') || github.event_name == 'workflow_dispatch' }}
       - name: Tools present
         run: bash scripts/ci-tools.sh cargo-fmt cargo-clippy
       - run: cargo fmt --manifest-path plugins/scp/Cargo.toml --all -- --check

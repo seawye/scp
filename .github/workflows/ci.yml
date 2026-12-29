@@ -5,7 +5,7 @@ on:
     branches: ["feat/scp-*", "fix/scp-*", "perf/scp-*", "test/scp-*", integration/v1, main]
     paths: ["server/**", "client/**", ".github/workflows/**", "tools/**"]
   pull_request:
-    branches: [integration/v1, main]
+    branches: [main]
     paths: ["server/**", "client/**", ".github/workflows/**", "tools/**"]
   workflow_dispatch:
   workflow_call:
@@ -14,6 +14,28 @@ permissions:
   contents: read
 
 jobs:
+  formatting:
+    name: Format — ${{ matrix.directory }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [client, client/launcher]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned formatter
+        run: |
+          $version = (Get-Content client/tools/ci/rust-version -Raw).Trim()
+          rustup toolchain install $version --profile minimal --component rustfmt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: cargo fmt --manifest-path "${{ matrix.directory }}/Cargo.toml" --all -- --check
+
   workflow-checks:
     name: Root workflow checks
     runs-on: ubuntu-latest
@@ -64,12 +86,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/check_addresses.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - run: cargo fmt --all -- --check
       - name: Build real game and control-socket client
+        id: build
         run: cargo build --locked -p horizon-game --bin horizon-client -p horizon-ctl --bin horizon-ctl -p horizon-official --bin horizon-official
       - name: Client lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: All client workspace tests (including doctests)
+        if: '!cancelled() && steps.build.outcome == ''success'''
         run: cargo test --workspace --locked
 
   launcher:
@@ -97,11 +120,12 @@ jobs:
         with:
           workspaces: client/launcher -> target
           shared-key: scp-launcher-tests
-      - run: cargo fmt --manifest-path launcher/Cargo.toml --all -- --check
       - name: Build (an empty public MSA ID is allowed only for validation)
+        id: build
         run: cargo build --manifest-path launcher/Cargo.toml --locked
       - run: cargo clippy --manifest-path launcher/Cargo.toml --all-targets --locked -- -D warnings
       - run: cargo test --manifest-path launcher/Cargo.toml --locked
+        if: '!cancelled() && steps.build.outcome == ''success'''
 
   plugins:
     name: Native SCP library — ${{ matrix.platform }}
