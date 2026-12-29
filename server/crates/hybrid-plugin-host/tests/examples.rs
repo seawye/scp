@@ -54,6 +54,33 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// The source adapter must preserve immutable pins and attribution, and reject dirty caches.
+#[test]
+fn plugin_source_ports_preserve_pins_and_provenance() {
+    let python = if cfg!(windows) { "python" } else { "python3" };
+    let output = Command::new(python)
+        .current_dir(root())
+        .args([
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            "scripts",
+            "-p",
+            "test_plugin_source.py",
+            "-v",
+        ])
+        .output()
+        .expect("run plugin source regression tests");
+    assert!(
+        output.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
 fn target() -> PathBuf {
     std::env::var_os("CARGO_TARGET_DIR")
         .map_or_else(|| root().join("target"), PathBuf::from)
