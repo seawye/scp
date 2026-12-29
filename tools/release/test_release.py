@@ -52,6 +52,7 @@ class PackagingTests(unittest.TestCase):
             write(plugin / library, pe() if system == "windows" else elf())
             write(plugin / "plugin.toml", 'id = "scp-bundle"\nlibrary = "scp_bundle"\n')
             write(plugin / "config.toml", "[facility]\nbuild_rooms_on_enable = true\n")
+            write(plugin / "admins.toml", "public_addresses = []\nadmins = []\n")
         client = self.inputs / "client-windows"
         for name in ("scp-launcher.exe", "scp-client.exe", "scp-prepare.exe", "horizon-ctl.exe"):
             write(client / name, pe())
@@ -193,6 +194,13 @@ class PackagingTests(unittest.TestCase):
     def test_component_collision_is_fatal(self):
         write(self.inputs / "plugins-linux/plugins/scp-bundle/config.toml", "[different]\n")
         with self.assertRaisesRegex(release.InvalidRelease, "Conflicting"):
+            self.build()
+
+    def test_trusted_administrator_key_must_never_ship(self):
+        for system in ("windows", "linux"):
+            write(self.inputs / f"plugins-{system}/plugins/scp-bundle/admins.toml",
+                  'public_addresses=["localhost:25565"]\n[[admins]]\npublic_key="not-a-real-key"\nlevel=4\n')
+        with self.assertRaisesRegex(release.InvalidRelease, "empty admin policy"):
             self.build()
 
     def test_map_world_name_is_honored(self):

@@ -64,6 +64,7 @@ def main() -> None:
         copy(args.build_dir / library, destination / library)
         for name in ("plugin.toml", "config.toml"):
             copy(ROOT / "server/plugins/scp/scp-bundle" / name, destination / name)
+        copy(TEMPLATES / "admins.toml", destination / "admins.toml")
         licences("server", out)
         docs(out)
     elif args.kind == "launcher":

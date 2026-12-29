@@ -259,9 +259,16 @@ def check_layout(root: Path, component: str) -> None:
         binary(root / ("hybrid" if linux else "hybrid.exe"), "linux" if linux else "windows")
         required += ["server.properties", "hybrid.toml", "start-server.sh" if linux else "start-server.bat"]
     if component in {NAMES[3], NAMES[-1]}:
-        required += ["plugins/scp-bundle/plugin.toml", "plugins/scp-bundle/config.toml"]
+        required += ["plugins/scp-bundle/plugin.toml", "plugins/scp-bundle/config.toml",
+                     "plugins/scp-bundle/admins.toml"]
         binary(root / "plugins/scp-bundle/scp_bundle.dll", "windows")
         binary(root / "plugins/scp-bundle/libscp_bundle.so", "linux")
+        admin_config = root / "plugins/scp-bundle/admins.toml"
+        require(admin_config.is_file(), "Missing fail-closed admin policy")
+        policy = tomllib.loads(admin_config.read_text())
+        require(policy.get("admins") == [] and policy.get("public_addresses") == [],
+                "Public release must ship an empty admin policy, never real or fixture keys")
+        require(not (root / "ops.json").exists(), "Never ship operator credentials")
     if component == NAMES[0]:
         for name in ("scp-client.exe", "scp-launcher.exe", "scp-prepare.exe", "horizon-ctl.exe"):
             binary(root / name, "windows")

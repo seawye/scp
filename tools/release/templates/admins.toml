@@ -1,0 +1,4 @@
+# Empty by design. Never ship an administrator key or a test fixture as trusted.
+# See SERVER_SETUP.md to add YOUR profile's PUBLIC key after installation.
+public_addresses = []
+admins = []
