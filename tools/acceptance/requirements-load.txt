@@ -1,0 +1,2 @@
+# Only the real two-hour soak driver needs an external Python dependency.
+psutil>=6.1,<8
