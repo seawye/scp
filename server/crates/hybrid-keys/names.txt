@@ -2259,6 +2259,7 @@ minecraft:block
   minecraft:chiseled_cinnabar
   minecraft:chiseled_copper
   minecraft:chiseled_deepslate
+  minecraft:chiseled_hybrid removed 26.4.1
   minecraft:chiseled_nether_bricks
   minecraft:chiseled_packed_ice
   minecraft:chiseled_polished_blackstone
@@ -2266,7 +2267,7 @@ minecraft:block
   minecraft:chiseled_red_sandstone
   minecraft:chiseled_resin_bricks
   minecraft:chiseled_sandstone
-  minecraft:chiseled_hybrid
+  minecraft:chiseled_soulshale
   minecraft:chiseled_stone_bricks
   minecraft:chiseled_sulfur
   minecraft:chiseled_tuff
@@ -3455,7 +3456,8 @@ minecraft:block_sound_set
   minecraft:cherry_wood
   minecraft:cherry_wood_hanging_sign
   minecraft:chiseled_bookshelf
-  minecraft:chiseled_hybrid
+  minecraft:chiseled_hybrid removed 26.4.1
+  minecraft:chiseled_soulshale
   minecraft:cinnabar
   minecraft:cobweb
   minecraft:copper
@@ -5105,6 +5107,7 @@ minecraft:item
   minecraft:chiseled_cinnabar
   minecraft:chiseled_copper
   minecraft:chiseled_deepslate
+  minecraft:chiseled_hybrid removed 26.4.1
   minecraft:chiseled_nether_bricks
   minecraft:chiseled_packed_ice
   minecraft:chiseled_polished_blackstone
@@ -5112,7 +5115,7 @@ minecraft:item
   minecraft:chiseled_red_sandstone
   minecraft:chiseled_resin_bricks
   minecraft:chiseled_sandstone
-  minecraft:chiseled_hybrid
+  minecraft:chiseled_soulshale
   minecraft:chiseled_stone_bricks
   minecraft:chiseled_sulfur
   minecraft:chiseled_tuff
@@ -6831,6 +6834,7 @@ minecraft:loot_table
   minecraft:blocks/chiseled_cinnabar
   minecraft:blocks/chiseled_copper
   minecraft:blocks/chiseled_deepslate
+  minecraft:blocks/chiseled_hybrid removed 26.4.1
   minecraft:blocks/chiseled_nether_bricks
   minecraft:blocks/chiseled_packed_ice
   minecraft:blocks/chiseled_polished_blackstone
@@ -6838,7 +6842,7 @@ minecraft:loot_table
   minecraft:blocks/chiseled_red_sandstone
   minecraft:blocks/chiseled_resin_bricks
   minecraft:blocks/chiseled_sandstone
-  minecraft:blocks/chiseled_hybrid
+  minecraft:blocks/chiseled_soulshale
   minecraft:blocks/chiseled_stone_bricks
   minecraft:blocks/chiseled_sulfur
   minecraft:blocks/chiseled_tuff
@@ -11060,11 +11064,16 @@ minecraft:sound_event
   minecraft:block.chiseled_bookshelf.pickup.enchanted
   minecraft:block.chiseled_bookshelf.place
   minecraft:block.chiseled_bookshelf.step
-  minecraft:block.chiseled_hybrid.break
-  minecraft:block.chiseled_hybrid.fall
-  minecraft:block.chiseled_hybrid.hit
-  minecraft:block.chiseled_hybrid.place
-  minecraft:block.chiseled_hybrid.step
+  minecraft:block.chiseled_hybrid.break removed 26.4.1
+  minecraft:block.chiseled_hybrid.fall removed 26.4.1
+  minecraft:block.chiseled_hybrid.hit removed 26.4.1
+  minecraft:block.chiseled_hybrid.place removed 26.4.1
+  minecraft:block.chiseled_hybrid.step removed 26.4.1
+  minecraft:block.chiseled_soulshale.break
+  minecraft:block.chiseled_soulshale.fall
+  minecraft:block.chiseled_soulshale.hit
+  minecraft:block.chiseled_soulshale.place
+  minecraft:block.chiseled_soulshale.step
   minecraft:block.chorus_flower.death
   minecraft:block.chorus_flower.grow
   minecraft:block.cinnabar.break
