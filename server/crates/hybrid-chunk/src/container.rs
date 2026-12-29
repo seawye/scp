@@ -1033,17 +1033,20 @@ fn find(palette: &[u16], value: u16) -> Option<usize> {
     if palette.len() <= 16 {
         return palette.iter().position(|&entry| entry == value);
     }
-    let mut base = 0;
-    for chunk in palette.chunks(16) {
+    // Fixed-size chunks let LLVM vectorise all 16 comparisons without a
+    // variable-length remainder in the hot loop.
+    let (chunks, tail) = palette.as_chunks::<16>();
+    for (index, chunk) in chunks.iter().enumerate() {
         let hits = chunk.iter().enumerate().fold(0u32, |hits, (i, &entry)| {
             hits | (u32::from(entry == value) << i)
         });
         if hits != 0 {
-            return Some(base + hits.trailing_zeros() as usize);
+            return Some(index * 16 + hits.trailing_zeros() as usize);
         }
-        base += 16;
     }
-    None
+    tail.iter()
+        .position(|&entry| entry == value)
+        .map(|index| chunks.len() * 16 + index)
 }
 
 fn read_u16_varint(input: &mut &[u8]) -> Result<u16, DecodeError> {
@@ -1081,6 +1084,23 @@ mod tests {
         one.set(3, 1);
         one.set(3, 0);
         assert_eq!(one.repacked().and_then(|r| r.single()), Some(0));
+    }
+
+    #[test]
+    fn palette_lookup_matches_first_position_at_every_tail_length() {
+        for len in 0..=256u16 {
+            let palette: Vec<u16> = (0..len).map(|i| (i * 37) % 257).collect();
+            for value in 0..=257u16 {
+                assert_eq!(
+                    find(&palette, value),
+                    palette.iter().position(|&entry| entry == value),
+                    "length {len}, value {value}"
+                );
+            }
+            let duplicates = vec![11; usize::from(len)];
+            assert_eq!(find(&duplicates, 11), (len != 0).then_some(0));
+            assert_eq!(find(&duplicates, 12), None);
+        }
     }
 
     #[test]
