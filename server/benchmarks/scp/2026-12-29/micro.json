@@ -1,0 +1,780 @@
+{
+  "unit": "microseconds_per_iteration",
+  "rounds": [
+    {
+      "round": 1,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.933,
+          "median": 7.946,
+          "max": 8.123,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.234,
+          "median": 24.433,
+          "max": 24.707,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.932,
+          "median": 7.944,
+          "max": 8.027,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 66.638,
+          "median": 68.113,
+          "max": 71.28,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.996,
+          "median": 8.012,
+          "max": 11.429,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.901,
+          "median": 27.02,
+          "max": 30.11,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 100.693,
+          "median": 102.127,
+          "max": 152.728,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.028,
+          "median": 1.031,
+          "max": 1.226,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 1,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.933,
+          "median": 7.947,
+          "max": 8.1,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.166,
+          "median": 24.504,
+          "max": 27.717,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.928,
+          "median": 7.941,
+          "max": 8.312,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.493,
+          "median": 31.59,
+          "max": 32.361,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.987,
+          "median": 7.996,
+          "max": 8.576,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.22,
+          "median": 25.317,
+          "max": 27.121,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 101.329,
+          "median": 102.772,
+          "max": 106.27,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.038,
+          "median": 1.044,
+          "max": 1.057,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 2,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.946,
+          "median": 7.958,
+          "max": 8.205,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.298,
+          "median": 24.66,
+          "max": 25.483,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.939,
+          "median": 7.951,
+          "max": 8.005,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.566,
+          "median": 31.662,
+          "max": 32.005,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.995,
+          "median": 8.004,
+          "max": 8.077,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.277,
+          "median": 25.413,
+          "max": 30.154,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 101.518,
+          "median": 102.39,
+          "max": 116.138,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.042,
+          "median": 1.043,
+          "max": 1.05,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 2,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.931,
+          "median": 7.945,
+          "max": 8.051,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.214,
+          "median": 24.376,
+          "max": 25.254,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.934,
+          "median": 7.945,
+          "max": 7.974,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 66.673,
+          "median": 67.974,
+          "max": 71.495,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.998,
+          "median": 8.012,
+          "max": 8.053,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.893,
+          "median": 27.01,
+          "max": 27.173,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 100.638,
+          "median": 101.385,
+          "max": 102.422,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.038,
+          "median": 1.04,
+          "max": 1.05,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 3,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.941,
+          "median": 7.961,
+          "max": 9.93,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.194,
+          "median": 24.439,
+          "max": 25.041,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.935,
+          "median": 7.951,
+          "max": 8.068,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 67.0,
+          "median": 68.83,
+          "max": 71.796,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.999,
+          "median": 8.013,
+          "max": 8.078,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.917,
+          "median": 27.008,
+          "max": 27.255,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 102.103,
+          "median": 103.252,
+          "max": 105.753,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.038,
+          "median": 1.042,
+          "max": 1.074,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 3,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.933,
+          "median": 7.946,
+          "max": 8.098,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.19,
+          "median": 24.502,
+          "max": 25.656,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.934,
+          "median": 7.978,
+          "max": 8.689,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.481,
+          "median": 31.616,
+          "max": 32.439,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 8.003,
+          "median": 8.018,
+          "max": 8.221,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.215,
+          "median": 25.348,
+          "max": 26.123,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 101.431,
+          "median": 102.326,
+          "max": 104.686,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.04,
+          "median": 1.044,
+          "max": 1.066,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 4,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.949,
+          "median": 7.959,
+          "max": 7.998,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.232,
+          "median": 24.453,
+          "max": 25.53,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.943,
+          "median": 7.956,
+          "max": 8.032,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.581,
+          "median": 31.666,
+          "max": 32.314,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.996,
+          "median": 8.007,
+          "max": 8.109,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.292,
+          "median": 25.382,
+          "max": 26.355,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 101.624,
+          "median": 102.311,
+          "max": 104.348,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.036,
+          "median": 1.042,
+          "max": 1.069,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 4,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.938,
+          "median": 7.952,
+          "max": 8.415,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.191,
+          "median": 24.44,
+          "max": 25.017,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.939,
+          "median": 7.953,
+          "max": 8.043,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 66.641,
+          "median": 68.064,
+          "max": 71.566,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.993,
+          "median": 8.004,
+          "max": 8.031,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.9,
+          "median": 26.993,
+          "max": 27.352,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 100.302,
+          "median": 100.734,
+          "max": 101.639,
+          "samples": 38
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.019,
+          "median": 1.022,
+          "max": 1.039,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 5,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.935,
+          "median": 7.948,
+          "max": 8.026,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.182,
+          "median": 24.395,
+          "max": 25.336,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.933,
+          "median": 7.947,
+          "max": 8.034,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 66.575,
+          "median": 68.481,
+          "max": 71.061,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.991,
+          "median": 8.012,
+          "max": 8.376,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.852,
+          "median": 26.967,
+          "max": 27.542,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 100.56,
+          "median": 101.111,
+          "max": 102.135,
+          "samples": 38
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.023,
+          "median": 1.025,
+          "max": 1.086,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 5,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.932,
+          "median": 7.946,
+          "max": 8.022,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.252,
+          "median": 24.909,
+          "max": 25.383,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.934,
+          "median": 7.952,
+          "max": 8.936,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.558,
+          "median": 31.619,
+          "max": 31.847,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 8.0,
+          "median": 8.013,
+          "max": 8.089,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.199,
+          "median": 25.323,
+          "max": 26.036,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 102.349,
+          "median": 102.941,
+          "max": 106.719,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.038,
+          "median": 1.041,
+          "max": 1.052,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 6,
+      "side": "after",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.939,
+          "median": 7.952,
+          "max": 8.094,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 23.216,
+          "median": 24.756,
+          "max": 25.527,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.935,
+          "median": 7.948,
+          "max": 8.05,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 31.525,
+          "median": 31.642,
+          "max": 32.727,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.993,
+          "median": 8.007,
+          "max": 8.081,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 25.204,
+          "median": 25.305,
+          "max": 25.634,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 101.471,
+          "median": 101.976,
+          "max": 105.783,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.033,
+          "median": 1.035,
+          "max": 1.048,
+          "samples": 100
+        }
+      }
+    },
+    {
+      "round": 6,
+      "side": "before",
+      "benchmarks": {
+        "section/get_4096/indirect4": {
+          "min": 7.937,
+          "median": 7.947,
+          "max": 8.069,
+          "samples": 100
+        },
+        "section/set_4096/indirect4": {
+          "min": 24.223,
+          "median": 24.456,
+          "max": 25.022,
+          "samples": 100
+        },
+        "section/get_4096/indirect8": {
+          "min": 7.938,
+          "median": 7.95,
+          "max": 8.016,
+          "samples": 100
+        },
+        "section/set_4096/indirect8": {
+          "min": 66.677,
+          "median": 67.85,
+          "max": 70.93,
+          "samples": 100
+        },
+        "section/get_4096/direct": {
+          "min": 7.991,
+          "median": 8.004,
+          "max": 8.111,
+          "samples": 100
+        },
+        "section/set_4096/direct": {
+          "min": 26.846,
+          "median": 27.103,
+          "max": 33.678,
+          "samples": 100
+        },
+        "chunk/set_block_4096": {
+          "min": 100.296,
+          "median": 100.909,
+          "max": 102.991,
+          "samples": 37
+        },
+        "packet/encode_chunk_with_light": {
+          "min": 1.029,
+          "median": 1.031,
+          "max": 1.046,
+          "samples": 100
+        }
+      }
+    }
+  ],
+  "binary_sha256": {
+    "before": "3bc7ccb3cb20e6cbf0953e82138a3c1fdf14371542e7090c49ed4789de744eb5",
+    "after": "a3c6e7e223aa55d145968deecd966768017950e73153e88bd5e4bd77dbe0756b"
+  },
+  "method": "AB BA AB BA AB BA; 100 calibrated samples per benchmark per run; MICROBENCH_MEASURE_MS=1000; median of round medians; no CPU affinity",
+  "summary": {
+    "section/get_4096/indirect4": {
+      "before": {
+        "median": 7.9475,
+        "min_round": 7.945,
+        "max_round": 7.961,
+        "mad_percent": 0.025165146272409938
+      },
+      "after": {
+        "median": 7.9495000000000005,
+        "min_round": 7.946,
+        "max_round": 7.959,
+        "mad_percent": 0.04402792628468111
+      },
+      "change_percent": 0.02516514627242117
+    },
+    "section/set_4096/indirect4": {
+      "before": {
+        "median": 24.436,
+        "min_round": 24.376,
+        "max_round": 24.456,
+        "mad_percent": 0.04910787362907372
+      },
+      "after": {
+        "median": 24.582,
+        "min_round": 24.453,
+        "max_round": 24.909,
+        "mad_percent": 0.4251078024570889
+      },
+      "change_percent": 0.5974791291537107
+    },
+    "section/get_4096/indirect8": {
+      "before": {
+        "median": 7.9485,
+        "min_round": 7.944,
+        "max_round": 7.953,
+        "mad_percent": 0.0377429703717641
+      },
+      "after": {
+        "median": 7.951499999999999,
+        "min_round": 7.941,
+        "max_round": 7.978,
+        "mad_percent": 0.050304973904294836
+      },
+      "change_percent": 0.03774297037175689
+    },
+    "section/set_4096/indirect8": {
+      "before": {
+        "median": 68.0885,
+        "min_round": 67.85,
+        "max_round": 68.83,
+        "mad_percent": 0.25922145443062666
+      },
+      "after": {
+        "median": 31.630499999999998,
+        "min_round": 31.59,
+        "max_round": 31.666,
+        "mad_percent": 0.07271462670523605
+      },
+      "change_percent": -53.54501861547838
+    },
+    "section/get_4096/direct": {
+      "before": {
+        "median": 8.012,
+        "min_round": 8.004,
+        "max_round": 8.013,
+        "mad_percent": 0.006240639041434384
+      },
+      "after": {
+        "median": 8.007,
+        "min_round": 7.996,
+        "max_round": 8.018,
+        "mad_percent": 0.05620082427875822
+      },
+      "change_percent": -0.06240639041439344
+    },
+    "section/set_4096/direct": {
+      "before": {
+        "median": 27.009,
+        "min_round": 26.967,
+        "max_round": 27.103,
+        "mad_percent": 0.04998333888703955
+      },
+      "after": {
+        "median": 25.3355,
+        "min_round": 25.305,
+        "max_round": 25.413,
+        "mad_percent": 0.0967022557281275
+      },
+      "change_percent": -6.196082787219082
+    },
+    "chunk/set_block_4096": {
+      "before": {
+        "median": 101.248,
+        "min_round": 100.734,
+        "max_round": 103.252,
+        "mad_percent": 0.42124288874842397
+      },
+      "after": {
+        "median": 102.358,
+        "min_round": 101.976,
+        "max_round": 102.941,
+        "mad_percent": 0.20955860802282286
+      },
+      "change_percent": 1.0963179519595467
+    },
+    "packet/encode_chunk_with_light": {
+      "before": {
+        "median": 1.031,
+        "min_round": 1.022,
+        "max_round": 1.042,
+        "mad_percent": 0.7274490785644958
+      },
+      "after": {
+        "median": 1.0425,
+        "min_round": 1.035,
+        "max_round": 1.044,
+        "mad_percent": 0.1438848920863364
+      },
+      "change_percent": 1.1154219204655647
+    }
+  }
+}
