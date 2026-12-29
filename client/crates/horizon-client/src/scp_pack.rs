@@ -30,6 +30,19 @@ pub struct VerifiedPack {
     pub source: ResourceSource,
 }
 
+/// Distinguishes a broken required installation pack from an optional user-selected pack.
+/// The startup loader may fall back without a user's optional pack, but not without this one.
+#[derive(Debug)]
+pub struct LoadError(pub String);
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for LoadError {}
+
 fn invalid(message: impl std::fmt::Display) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.to_string())
 }
@@ -48,12 +61,12 @@ pub fn locate(resources: &Path, executable: &Path) -> Option<PathBuf> {
 
 /// An absent project pack is allowed for vanilla/developer installations. An installation
 /// that contains the pack directory must be complete: partial updates are not silently ignored.
-pub fn installed(resources: &Path) -> io::Result<Option<VerifiedPack>> {
-    let executable = std::env::current_exe()?;
+pub fn installed(resources: &Path) -> Result<Option<VerifiedPack>, LoadError> {
+    let executable = std::env::current_exe().map_err(|error| LoadError(error.to_string()))?;
     locate(resources, &executable)
         .map(|dir| {
             verify(&dir).map_err(|error| {
-                invalid(format!(
+                LoadError(format!(
                     "SCP resource pack at {}: {error}. Repair the resource pack in the launcher",
                     dir.display()
                 ))

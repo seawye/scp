@@ -73,7 +73,8 @@ pub fn startup_root(
     compose_root(base, &enabled)
 }
 
-fn project_pack(vanilla: &Path) -> horizon_client::Result<Option<Pack>> {
+fn project_pack(vanilla: &Path) -> Result<Option<Pack>, horizon_client::scp_pack::LoadError> {
+    use horizon_client::scp_pack::LoadError;
     let Some(verified) = horizon_client::scp_pack::installed(vanilla)? else {
         return Ok(None);
     };
@@ -83,11 +84,13 @@ fn project_pack(vanilla: &Path) -> horizon_client::Result<Option<Pack>> {
         packs::Source::Opened(verified.source),
         packs::RESOURCE_FORMAT,
     )
-    .ok_or("SCP pack.mcmeta is invalid; repair the resource pack in the launcher")?;
+    .ok_or_else(|| {
+        LoadError("SCP pack.mcmeta is invalid; repair the resource pack in the launcher".into())
+    })?;
     if !pack.compatible {
-        return Err(
+        return Err(LoadError(
             "SCP resource pack targets a different game version; update it in the launcher".into(),
-        );
+        ));
     }
     log::info!(
         "SCP resource pack {} verified and mounted",
@@ -1070,6 +1073,13 @@ mod tests {
             .unwrap();
             if format == 1 {
                 assert!(project_pack(root.path()).is_err());
+                let error = startup_root(root.path(), &[], &[], &Default::default()).unwrap_err();
+                assert!(
+                    error
+                        .downcast_ref::<horizon_client::scp_pack::LoadError>()
+                        .is_some(),
+                    "required pack errors must not enter the optional-pack fallback"
+                );
             } else {
                 let pack = project_pack(root.path()).unwrap().unwrap();
                 assert_eq!(pack.id, "scp/project");
