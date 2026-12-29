@@ -98,7 +98,7 @@ class Results:
             "gates": gates,
             "limits": [
                 "Gate 1 build/lint/unit CI is separate.",
-                "Gate 11 real Windows 10 with the nickname-profile launch path is separate. Owner authentication is required only for Mojang downloads; no new Microsoft app registration is required.",
+                "Gate 11 real Windows 10 with the local SCP-profile launch path is separate. Microsoft/owner surfaces and all launcher Minecraft downloads must be absent; game inputs come from the user's official local install.",
                 "No stable release may rely solely on this report.",
             ],
         }

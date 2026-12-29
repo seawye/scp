@@ -35,13 +35,16 @@ logs, report hashes and measurements stay in the output directory. Executable
 paths and working directories contain spaces deliberately.
 
 **A zero exit is not stable-release approval.** Gate 1 (clean build, unit tests,
-format and lint) and gate 11 (the nickname-profile path on a real Windows 10 PC)
+format and lint) and gate 11 (the local SCP-profile path on a real Windows 10 PC)
 must be independently satisfied. GitHub's Windows Server runner is not a real
-Windows 10 test. Per lapp's decision, nickname profiles are the main sign-in
-path when licensed game files are already present; no new Microsoft app
-registration is required. Microsoft UI stays hidden without a client ID and is
-tested only against mocks. Downloading Mojang files still requires an owner
-account. No credentials belong in this configuration, archives, reports or logs.
+Windows 10 test. Per lapp's local-profile contract, Microsoft/owner UI, CLI,
+MCP and strings leave the launcher entirely. **No launcher path downloads
+Minecraft files**, even for a former owner profile. Find/select an official
+local installation and verify its published hashes; missing files must produce
+instructions to install/start that version in the official launcher. Downloads,
+updates and repair of our own client/pack/config remain hash-checked. No
+credentials or private key material belong in configuration, archives, reports,
+exports, command lines or logs.
 
 ## What is implemented directly
 
@@ -51,10 +54,10 @@ account. No credentials belong in this configuration, archives, reports or logs.
 | 3 | All six required archives; optional Linux core; complete SHA256SUMS coverage; safe ZIP/TAR extraction; file inventories; PE/ELF architecture; plugin folder; map manifests; resource-pack manifests; embedded component identity; version/build-commit consistency; local-path/private-file/Mojang distribution denylist | Launcher start script; on Windows the two server scripts are executed directly |
 | 4 | On Windows: execute Complete Bundle start script, TCP Minecraft status, SCP plugin enabled, force-load and write a gold block, clean save/stop, restart, query the persisted block, check unrelated user file, clean stop, reject error logs | None for the defined lifecycle test |
 | 5 | Ready-world file hashes, map size/level/layout checks as part of archive inspection | Fresh/existing/reinstall preservation; actual door traversal and lift passengers |
-| 6 | Runtime assertion/evidence enforcement | Existing SCP health, warhead permissions, cards and items; attempted operator/SCP-admin impersonation using an admin nickname must be rejected |
+| 6 | Runtime assertion/evidence enforcement | Existing SCP health, warhead permissions, cards and items; stolen nickname, wrong admin key, replayed/expired challenge, wrong address; valid per-connection grant and old-client compatibility |
 | 7 | Runtime assertion/evidence enforcement | Actual client start/join/disconnect/rejoin and **visible** resource pack |
-| 8 | Invoke real packaged launcher `--scp-verify-bundle` and `--scp-verify-pack`, corrupt pack, require both commands to reject it, restore, require acceptance | Nickname profile with local game files; offline-only profile denied Mojang downloads; download/launch; cancel; bad network; interrupted update; actual repair |
-| 9 | Runtime assertion/evidence enforcement | Real nickname-profile launcher → client → Complete Bundle → active round |
+| 8 | Invoke real packaged launcher `--scp-verify-bundle` and `--scp-verify-pack`, corrupt pack, require both commands to reject it, restore, require acceptance | Versioned, atomic, multi-profile local storage/import/rename/settings/history/OS key storage; no Minecraft download or Microsoft/owner surface anywhere; our downloads/launch/cancel/network/interrupted-update/repair |
+| 9 | Runtime assertion/evidence enforcement | Local SCP profile → our client install → official local resources → launch → Complete Bundle → visible pack → active round → local history |
 | 10 | Real `headless_load.py` driver; independent two-hour duration validation; >=10 Play-state connections; continuous samples; post-warmup memory trend; same-machine baseline regression limits | Prepared licensed client resources and actual baseline required |
 
 The distribution denylist catches well-known bundled Mojang binaries, asset
@@ -114,9 +117,9 @@ The runner checks **every** assertion named for that case, requires literal JSON
 nonce/wrong asset set, and requires nonempty regular evidence files inside the
 case output. It hashes those files into `results.json`. The report is a driver
 interface, not an alternative to implementing a real driver. A driver must not
-assert `pack_visible` from a headless mount log, claim a nickname profile owns
-Minecraft, or require live Microsoft sign-in when the required path is nickname
-sign-in with already installed game files. `security.nickname_admin` must
+assert `pack_visible` from a headless mount log, add a licence bypass, enable a
+Mojang downloader for a local profile, or require Microsoft sign-in.
+`security.nickname_admin` must
 exercise a second untrusted client using a privileged nickname; trusting its
 deterministic offline UUID is not identity verification.
 
@@ -125,6 +128,16 @@ offline operator privileges, and must also prove the console retains control.
 `security.offline_operators_opt_in` runs a separate clean installation, explicitly
 enables the legacy operator setting, verifies its startup security warning and
 the documented legacy behaviour, and never changes the shipped default.
+
+Admin-proof cases verify the **functional acceptance/rejection contract** of
+the established signature implementation, not cryptographic hardness. Use the
+maintained implementation already used by the product: listed key and valid
+domain/nonce/UUID/address context grant rights for that connection only; a stolen
+nickname, wrong/unlisted key, reused nonce, expired nonce or unconfigured address
+must not. Negative/absent responses keep a normal player connected. Old clients
+must still join. Never export private keys or put them in argv to drive a test.
+Offline transport is not encrypted: these tests do not claim protection against
+active traffic modification.
 
 On Windows, built-in core/Complete script checks replace `scripts.core` and
 `scripts.complete`. On non-Windows these mandatory Windows cases remain
@@ -157,11 +170,10 @@ Do not redistribute Mojang resources to make CI green. The driver invokes the
 **packaged** `scp-prepare.exe --prepare --complete --root CLIENT --output
 CLIENT/resources`, then `--check`, in the disposable installation. Supply its
 documented inputs as environment variables: `HORIZON_MINECRAFT_DIR` (the
-user-owned official launcher folder with the pinned game installed),
-`HORIZON_SERVER_JAR` (the user's pinned server JAR), and `JAVA_HOME` (JDK25,
-including `javac`). The preparer's lock file validates the inputs; no unverified
-game files are executed. A valid existing Prism input can use its documented
-preparer configuration instead. Preparation logs are included in evidence.
+user-owned official launcher folder with the pinned game installed) and
+`JAVA_HOME` (JDK25, including `javac`). The packaged preparer must honor the same
+official-local-inputs/no-download contract; its lock file validates inputs and no
+unverified game files are executed. Preparation logs are included in evidence.
 Without legally available inputs, preparation/clients fail and the gate fails.
 Allow up to 10800 seconds for the scenario, including preparation and shutdown.
 

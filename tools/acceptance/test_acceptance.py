@@ -340,12 +340,19 @@ class IntegrityTests(Scratch):
 
 
 class RuntimeContractTests(Scratch):
-    def test_nickname_policy_and_download_ownership_are_mandatory(self):
+    def test_local_profile_policy_and_admin_negative_cases_are_mandatory(self):
         for case in (
             "launcher.auth",
+            "launcher.local_profiles",
             "launcher.offline_download_denied",
             "security.nickname_admin",
             "security.offline_operators_opt_in",
+            "security.admin_valid",
+            "security.admin_wrong_key",
+            "security.admin_replay",
+            "security.admin_wrong_address",
+            "security.admin_expired",
+            "security.admin_legacy_client",
             "e2e.round",
         ):
             report = self.report(case)
