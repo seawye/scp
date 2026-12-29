@@ -47,6 +47,9 @@ jobs:
           python-version: "3.12"
       - run: python -m unittest discover -s tools/release -p test_rehome.py -v
       - run: python tools/release/rehome_server_ci.py --check
+      - name: Acceptance harness unit tests (once the sibling stream is integrated)
+        if: hashFiles('tools/acceptance/run.py') != ''
+        run: python -m unittest discover -s tools/acceptance -p "test_*.py" -v
       - name: Lint active workflows
         run: |
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
@@ -101,7 +104,6 @@ jobs:
     timeout-minutes: 120
     env:
       HORIZON_TELEMETRY_URL: "off"
-      HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
       CARGO_INCREMENTAL: "0"
     defaults:
       run:
@@ -120,7 +122,7 @@ jobs:
         with:
           workspaces: client/launcher -> target
           shared-key: scp-launcher-tests
-      - name: Build (an empty public MSA ID is allowed only for validation)
+      - name: Build SCP profile launcher
         id: build
         run: cargo build --manifest-path launcher/Cargo.toml --locked
       - run: cargo clippy --manifest-path launcher/Cargo.toml --all-targets --locked -- -D warnings

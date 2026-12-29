@@ -1,0 +1,391 @@
+name: SCP release candidates and tag publication
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["candidate/**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scp-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_RETRY: "10"
+  HORIZON_TELEMETRY_URL: "off"
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" == tag ]]; then
+            [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {
+              echo "Unsupported release tag: $REF_NAME" >&2; exit 1;
+            }
+            echo "version=$REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=v0.0.0-dev.${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          fi
+
+  tests:
+    needs: meta
+    uses: ./.github/workflows/ci.yml
+
+  release-tools:
+    needs: meta
+    uses: ./.github/workflows/release-tools.yml
+
+  server:
+    name: Build server — ${{ matrix.platform }}
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows, runner: windows-latest, target: x86_64-pc-windows-msvc}
+          - {platform: linux, runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+    defaults:
+      run:
+        shell: bash
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server -> target
+          key: release-${{ matrix.target }}
+      - run: rustup toolchain install --profile minimal
+      - name: Generate complete dependency licences
+        run: |
+          cargo install cargo-about --locked
+          mkdir -p target
+          python scripts/release/third-party-licenses.py --crate hybrid \
+            --target "${{ matrix.target }}" --output target/THIRD-PARTY-LICENSES
+      - name: Build native server
+        env:
+          HYBRID_THIRD_PARTY_LICENSES: ${{ github.workspace }}/server/target/THIRD-PARTY-LICENSES
+        run: cargo build --release --locked -p hybrid --target "${{ matrix.target }}"
+      - name: Stage server
+        working-directory: .
+        run: |
+          python tools/release/stage.py --kind server --platform "${{ matrix.platform }}" \
+            --build-dir "server/target/${{ matrix.target }}/release" \
+            --third-party server/target/THIRD-PARTY-LICENSES \
+            --output "artifacts/server-${{ matrix.platform }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-${{ matrix.platform }}
+          path: artifacts/server-${{ matrix.platform }}/
+          if-no-files-found: error
+
+  plugins:
+    name: Build native SCP plugins — ${{ matrix.platform }}
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: windows, runner: windows-latest}
+          - {platform: linux, runner: ubuntu-22.04}
+    env:
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+    defaults:
+      run:
+        shell: bash
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server/plugins/scp -> target
+          key: scp-native-${{ matrix.platform }}
+      - name: Compile the real loadable cdylib
+        run: cargo build --manifest-path plugins/scp/Cargo.toml --release --locked -p scp-bundle
+      - name: Stage the complete plugin folder
+        working-directory: .
+        run: |
+          python tools/release/stage.py --kind plugins --platform "${{ matrix.platform }}" \
+            --build-dir server/plugins/scp/target/release \
+            --output "artifacts/plugins-${{ matrix.platform }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins-${{ matrix.platform }}
+          path: artifacts/plugins-${{ matrix.platform }}/
+          if-no-files-found: error
+
+  launcher:
+    name: Build launcher — Windows x64
+    needs: meta
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTFLAGS: "-C target-feature=+crt-static"
+      HORIZON_VERSION: ${{ needs.meta.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned client Rust
+        run: |
+          $version = (Get-Content tools/ci/rust-version -Raw).Trim()
+          rustup toolchain install $version --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client/launcher -> target
+          key: scp-launcher-release
+      - run: cargo build --manifest-path launcher/Cargo.toml --release --locked
+      - name: Stage portable launcher (not a fake installer)
+        working-directory: .
+        run: python tools/release/stage.py --kind launcher --build-dir client/launcher/target/release --output artifacts/launcher-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-windows
+          path: artifacts/launcher-windows/
+          if-no-files-found: error
+
+  client:
+    name: Build client and preparer — Windows x64
+    needs: meta
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      RUSTFLAGS: "-C target-feature=+crt-static"
+      HORIZON_VERSION: ${{ needs.meta.outputs.version }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned client Rust
+        run: |
+          $version = (Get-Content tools/ci/rust-version -Raw).Trim()
+          rustup toolchain install $version --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          rustup default $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: client -> target
+          key: scp-client-release
+      - run: cargo build --release --locked -p horizon-official --bin horizon-official -p horizon-prepare --bin horizon-prepare -p horizon-ctl --bin horizon-ctl
+      - name: Stage client and legal preparation sources
+        working-directory: .
+        run: python tools/release/stage.py --kind client --build-dir client/target/release --output artifacts/client-windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-windows
+          path: artifacts/client-windows/
+          if-no-files-found: error
+
+  pack:
+    name: Generate original resource pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r client/resource-pack/requirements.txt
+      - run: python client/resource-pack/build.py --out artifacts/pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack
+          path: artifacts/pack/
+          if-no-files-found: error
+
+  map:
+    name: Prepare original Foundation world
+    needs: [server, plugins]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-linux
+          path: map-input/server
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugins-linux
+          path: map-input/plugins
+      - name: Build the deterministic installable map
+        run: |
+          chmod +x map-input/server/hybrid
+          python server/plugins/scp/scp-facility/tools/package_map.py \
+            --server "$PWD/map-input/server/hybrid" \
+            --plugin "$PWD/map-input/plugins/plugins/scp-bundle/libscp_bundle.so" \
+            --output "$PWD/artifacts/map/SCP-Foundation-Map.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: map
+          path: artifacts/map/SCP-Foundation-Map.zip
+          if-no-files-found: error
+
+  package:
+    name: Package all section 15.1 archives
+    needs: [meta, server, plugins, launcher, client, map, pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          path: inputs
+      - name: Merge separately built portable components without overwrites
+        run: |
+          PYTHONPATH=tools/release python -c \
+            'from pathlib import Path; from release import merge_tree; merge_tree(Path("inputs/launcher-windows"), Path("inputs/client-windows"))'
+      - name: Build, hash, unpack and verify every final archive
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          python tools/release/release.py build --inputs inputs --output dist \
+            --version "$VERSION" --commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scp-release-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    name: Independently recheck downloaded candidate
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scp-release-candidate
+          path: dist
+      - run: python tools/release/release.py verify --output dist
+
+  acceptance:
+    name: Real unpacked Windows distribution acceptance
+    needs: [tests, release-tools, verify]
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scp-release-candidate
+          path: dist
+      - name: Mandatory runtime gates (missing scenarios fail closed)
+        env:
+          ACCEPT_EULA: ${{ vars.SCP_ACCEPT_EULA }}
+        run: |
+          $options = @("--archives", "dist", "--output", "acceptance-results")
+          if (Test-Path "tools/acceptance/scenarios.json") {
+            $options += @("--scenarios", "tools/acceptance/scenarios.json")
+          }
+          if (Test-Path "tools/acceptance/baseline.json") {
+            $options += @("--baseline", "tools/acceptance/baseline.json")
+          }
+          # The operator must explicitly record EULA consent; never assume it.
+          if ($env:ACCEPT_EULA -eq "true") { $options += "--accept-eula" }
+          python tools/acceptance/run.py @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scp-acceptance-evidence
+          path: acceptance-results/
+          if-no-files-found: error
+
+  publish-prerelease:
+    name: Publish explicitly unapproved test build
+    needs: [meta, tests, release-tools, server, plugins, launcher, client, map, pack, package, verify]
+    if: success() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scp-release-candidate
+          path: dist
+      - run: python tools/release/release.py verify --output dist
+      - name: Publish test-only prerelease with explicit runtime limitations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.version }}
+        run: |
+          {
+            echo '# TEST BUILD — NOT APPROVED FOR STABLE USE'
+            echo
+            echo 'Compilation, unit checks and archive verification passed.'
+            echo 'Unpacked runtime acceptance, long load and real Windows 10 are not certified by this prerelease.'
+            echo 'Inspect the acceptance evidence before using it; never treat this as v1.0.0 stable.'
+            echo "Actions: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            cat RELEASE_NOTES.md
+          } > prerelease-notes.md
+          gh release create "$TAG" dist/* --verify-tag --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "SCP Project $TAG — TEST BUILD" \
+            --notes-file prerelease-notes.md
+
+  publish:
+    name: Publish only the fully verified tag
+    needs: [meta, tests, release-tools, server, plugins, launcher, client, map, pack, package, verify, acceptance]
+    if: success() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: scp-release-candidate
+          path: dist
+      - name: Verify final bytes immediately before publication
+        run: python tools/release/release.py verify --output dist
+      - name: Create a new release; never overwrite an existing tag or asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.meta.outputs.version }}
+        run: |
+          gh release create "$TAG" dist/* --verify-tag --target "$GITHUB_SHA" \
+            --title "SCP Project $TAG" --notes-file RELEASE_NOTES.md

@@ -1,0 +1,29 @@
+name: SCP packaging checks
+
+on:
+  push:
+    branches: ["feat/scp-*", "fix/scp-*", "perf/scp-*", "test/scp-*", integration/v1, main]
+    paths: ["tools/release/**", ".github/workflows/release*.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["tools/release/**", ".github/workflows/release*.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  packaging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/release/requirements-ci.txt
+      - run: python -m unittest discover -s tools/release -p 'test_*.py' -v
+      - run: ruff check --select F tools/release
+      - run: mypy --follow-imports=silent tools/release/release.py tools/release/stage.py tools/release/rehome_server_ci.py
+      - run: shellcheck tools/release/templates/start-server.sh
