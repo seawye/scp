@@ -1,9 +1,9 @@
 use crate::Result;
 use horizon_world::{
+    DATA_VERSION,
     heightmap::HeightmapState,
     registry::{BlockRegistry, BlockStateId},
     worldgen::{tags::TagDefinitions, terrain::TerrainBlockStates},
-    DATA_VERSION,
 };
 use serde_json::Value;
 use std::{collections::BTreeSet, io, path::Path, sync::Arc};
@@ -605,8 +605,8 @@ mod tests {
 
     #[test]
     #[ignore = "daily"]
-    fn archive_world_override_loads_over_real_prepared_tables_without_unpacking(
-    ) -> crate::Result<()> {
+    fn archive_world_override_loads_over_real_prepared_tables_without_unpacking()
+    -> crate::Result<()> {
         use crate::{
             packs::{self, Pack, Source},
             resource_source::{ResourceRoot, ResourceSource},
@@ -734,9 +734,9 @@ mod tests {
         );
         assert_eq!(
             sip.effects,
-            [ConsumeEffect::RemoveEffects(
-                vec!["minecraft:poison".into()]
-            )]
+            [ConsumeEffect::RemoveEffects(vec![
+                "minecraft:poison".into()
+            ])]
         );
         assert_eq!(
             honey.use_remainder.as_deref(),
@@ -778,11 +778,13 @@ mod tests {
             assert!(started.elapsed().as_secs() < 10, "packing never finished");
             std::thread::yield_now();
         }
-        assert!(stored
-            .0
-            .packed
-            .get()
-            .is_some_and(|p| p.len() < pixels.len()));
+        assert!(
+            stored
+                .0
+                .packed
+                .get()
+                .is_some_and(|p| p.len() < pixels.len())
+        );
         assert_eq!(*stored.get(), pixels);
         assert_eq!(stored.len(), pixels.len());
     }

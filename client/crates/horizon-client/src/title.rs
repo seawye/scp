@@ -5792,7 +5792,14 @@ mod classic_tests {
         let title = Title::new(PathBuf::new(), root, "");
         title.edition_3d.borrow_mut().main_secs = 240.0;
         let mut default_off = HudBatch::scratch([1920, 1080]);
-        title.draw_main_logo(&atlas, &mut default_off, 1920.0, 1080.0, (1920.0, 200.0), u32::MAX);
+        title.draw_main_logo(
+            &atlas,
+            &mut default_off,
+            1920.0,
+            1080.0,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert!(default_off.patches.is_empty());
         assert_eq!(default_off.vertices[6].uv, [0.0, 0.0]);
 
@@ -5801,7 +5808,14 @@ mod classic_tests {
         title.set_title_banner_parallax(true);
         let mut resting = HudBatch::scratch([1920, 1080]);
         let size = (resting.width, resting.height);
-        title.draw_main_logo(&atlas, &mut resting, size.0, size.1, (1920.0, 200.0), u32::MAX);
+        title.draw_main_logo(
+            &atlas,
+            &mut resting,
+            size.0,
+            size.1,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert!(resting.patches.is_empty());
         assert_eq!(resting.vertices[6].uv, [0.0, 0.0]);
 
@@ -5809,7 +5823,14 @@ mod classic_tests {
         title.edition_3d.borrow_mut().last_frame =
             Some(std::time::Instant::now() - std::time::Duration::from_secs(300));
         let mut returned = HudBatch::scratch([1920, 1080]);
-        title.draw_main_logo(&atlas, &mut returned, size.0, size.1, (1920.0, 200.0), u32::MAX);
+        title.draw_main_logo(
+            &atlas,
+            &mut returned,
+            size.0,
+            size.1,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert!(returned.patches.is_empty());
         assert!(title.edition_3d.borrow().main_secs < 1.0);
 
@@ -5822,7 +5843,14 @@ mod classic_tests {
         }
 
         let mut tilted = HudBatch::scratch([1920, 1080]);
-        title.draw_main_logo(&atlas, &mut tilted, size.0, size.1, (1920.0, 200.0), u32::MAX);
+        title.draw_main_logo(
+            &atlas,
+            &mut tilted,
+            size.0,
+            size.1,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert_eq!(tilted.patches.len(), 1);
         let patch = &tilted.patches[0];
         assert_eq!(
@@ -5850,7 +5878,14 @@ mod classic_tests {
         }
         crate::title_edition::reset_live_uploads();
         let mut rebuilt = HudBatch::scratch([1920, 1080]);
-        title.draw_main_logo(&atlas, &mut rebuilt, size.0, size.1, (1920.0, 200.0), u32::MAX);
+        title.draw_main_logo(
+            &atlas,
+            &mut rebuilt,
+            size.0,
+            size.1,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert_eq!(rebuilt.patches.len(), 1);
 
         // Custom packs (`edition_palette == None`) stay static even when Extra is enabled.
@@ -5863,7 +5898,14 @@ mod classic_tests {
             st.last_frame = Some(std::time::Instant::now() - std::time::Duration::from_millis(50));
         }
         let mut after = HudBatch::scratch([1920, 1080]);
-        custom.draw_main_logo(&atlas, &mut after, size.0, size.1, (1920.0, 200.0), u32::MAX);
+        custom.draw_main_logo(
+            &atlas,
+            &mut after,
+            size.0,
+            size.1,
+            (1920.0, 200.0),
+            u32::MAX,
+        );
         assert!(after.patches.is_empty());
     }
 }

@@ -969,7 +969,14 @@ impl Title {
                     } else {
                         rgba(140, 153, 170, 255)
                     };
-                    batch.text(atlas, line, px + 10.0, py + 10.0 + idx as f32 * 14.0, color, true);
+                    batch.text(
+                        atlas,
+                        line,
+                        px + 10.0,
+                        py + 10.0 + idx as f32 * 14.0,
+                        color,
+                        true,
+                    );
                 }
             }
             Mode::Multiplayer(screen) => {

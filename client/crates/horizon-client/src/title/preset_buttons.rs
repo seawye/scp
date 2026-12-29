@@ -33,9 +33,7 @@ impl Title {
                 let added = self.added_buttons();
                 let extra = added.len() as f32;
                 let shift = extra * 24.0;
-                let y = ((h / 4.0).floor() + 18.0)
-                    .max(74.0)
-                    .min(h - 144.0 - shift);
+                let y = ((h / 4.0).floor() + 18.0).max(74.0).min(h - 144.0 - shift);
                 let mut buttons = vec![
                     b(
                         cx - 100.0,
@@ -163,8 +161,7 @@ impl Title {
                 vec![
                     b(cx - 104.0, h - 42.0, 100.0, "Copy Diagnostics", true, 123)
                         .identified("copy-diagnostics"),
-                    b(cx + 4.0, h - 42.0, 100.0, "Back", true, 124)
-                        .identified("back"),
+                    b(cx + 4.0, h - 42.0, 100.0, "Back", true, 124).identified("back"),
                 ]
             }
             Mode::Select { worlds, selected } => {

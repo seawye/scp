@@ -527,7 +527,7 @@ pub(crate) fn install_client_hooks() {
 fn raise_open_file_limit() {
     #[cfg(unix)]
     {
-        use rustix::process::{getrlimit, setrlimit, Resource, Rlimit};
+        use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
         let limit = getrlimit(Resource::Nofile);
         let hard = if cfg!(target_os = "macos") {
             Some(limit.maximum.map_or(10_240, |h| h.min(10_240)))

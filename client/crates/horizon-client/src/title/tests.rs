@@ -4148,7 +4148,9 @@ fn scp_main_menu_actions_wire_to_real_flows() {
     // Diagnostics opens terminal view, copies report, and returns cleanly.
     assert_eq!(f.click("Diagnostics"), Action::None);
     assert!(matches!(f.title.mode, Mode::Diagnostics));
-    assert!(matches!(f.click("Copy Diagnostics"), Action::CopyText(ref s) if s.contains("SCP Protocol: v1.0")));
+    assert!(
+        matches!(f.click("Copy Diagnostics"), Action::CopyText(ref s) if s.contains("SCP Protocol: v1.0"))
+    );
     assert_eq!(f.click("Back"), Action::None);
     assert!(matches!(f.title.mode, Mode::Main));
 

@@ -1477,7 +1477,10 @@ mod tests {
         assert!(path.ends_with("debug/disconnect-2026-10-14_09.05.07-client.txt"));
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines[0], "---- SCP: Am I Alive? Network Protocol Error Report ----");
+        assert_eq!(
+            lines[0],
+            "---- SCP: Am I Alive? Network Protocol Error Report ----"
+        );
         assert!(lines[1].starts_with("// "));
         assert_eq!(
             lines[2],
