@@ -63,9 +63,37 @@ pub fn startup_root(
         mod_sources,
     ));
     let mut enabled = packs::enabled(&all, selected);
+    // The installation pack is always active, independent of options.txt. A server's packs
+    // still win, as in vanilla; the project archive is neither extracted nor copied.
+    if let Some(pack) = project_pack(vanilla)? {
+        enabled.push(pack);
+    }
     enabled.extend_from_slice(server);
     let base = super::mods::content_root(vanilla, mod_sources)?;
     compose_root(base, &enabled)
+}
+
+fn project_pack(vanilla: &Path) -> horizon_client::Result<Option<Pack>> {
+    let Some(verified) = horizon_client::scp_pack::installed(vanilla)? else {
+        return Ok(None);
+    };
+    let pack = packs::pack_for(
+        "scp/project".into(),
+        Text::translate("scp.resourcePack.name", &[]),
+        packs::Source::Opened(verified.source),
+        packs::RESOURCE_FORMAT,
+    )
+    .ok_or("SCP pack.mcmeta is invalid; repair the resource pack in the launcher")?;
+    if !pack.compatible {
+        return Err(
+            "SCP resource pack targets a different game version; update it in the launcher".into(),
+        );
+    }
+    log::info!(
+        "SCP resource pack {} verified and mounted",
+        verified.version
+    );
+    Ok(Some(pack))
 }
 
 fn compose_root(
@@ -157,6 +185,12 @@ pub(super) fn pack_infos(vanilla: &Path, server: &[Pack], additional: &[Pack]) -
         .iter()
         .map(info)
         .collect();
+    if let Ok(Some(pack)) = project_pack(vanilla) {
+        let mut project = info(&pack);
+        project.required = true;
+        project.fixed = true;
+        infos.push(project);
+    }
     infos.extend(additional.iter().map(info));
     infos.extend(server.iter().map(downloaded_info));
     infos.push(vanilla_info(vanilla));
@@ -1001,6 +1035,55 @@ pub(super) fn reload_files(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installed_project_pack_is_loaded_without_options_and_checks_game_format() {
+        use sha2::{Digest, Sha256};
+        use std::{fs, io::Write};
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("scp-pack");
+        fs::create_dir(&dir).unwrap();
+        let archive = dir.join(horizon_client::scp_pack::ARCHIVE);
+        for format in [packs::RESOURCE_FORMAT.0, 1] {
+            let mut zip = zip::ZipWriter::new(fs::File::create(&archive).unwrap());
+            zip.start_file("pack.mcmeta", zip::write::SimpleFileOptions::default())
+                .unwrap();
+            write!(zip, "{{\"pack\":{{\"description\":\"Fixture\",\"min_format\":[{format},0],\"max_format\":[{format},999]}}}}").unwrap();
+            zip.start_file(
+                "assets/scp/fixture.txt",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+            zip.write_all(b"installed project resource").unwrap();
+            zip.finish().unwrap();
+            let bytes = fs::read(&archive).unwrap();
+            fs::write(
+                dir.join(horizon_client::scp_pack::MANIFEST),
+                serde_json::json!({
+                    "version": "1.0.0",
+                    "file": horizon_client::scp_pack::ARCHIVE,
+                    "size": bytes.len(),
+                    "sha256": format!("{:x}", Sha256::digest(&bytes)),
+                })
+                .to_string(),
+            )
+            .unwrap();
+            if format == 1 {
+                assert!(project_pack(root.path()).is_err());
+            } else {
+                let pack = project_pack(root.path()).unwrap().unwrap();
+                assert_eq!(pack.id, "scp/project");
+                assert_eq!(
+                    pack.source
+                        .open()
+                        .unwrap()
+                        .read("assets/scp/fixture.txt")
+                        .unwrap(),
+                    b"installed project resource"
+                );
+            }
+        }
+    }
     use std::{sync::mpsc, time::Duration};
 
     #[test]

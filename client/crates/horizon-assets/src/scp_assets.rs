@@ -385,6 +385,11 @@ impl ScpAssetRegistry {
         }
     }
 
+    /// A new connection keeps the installed pack, but never another server's AssetSync overrides.
+    pub fn reset_session_from_source(&mut self, source: Option<&ResourceSource>) {
+        *self = Self::load_from_source(source);
+    }
+
     /// Reload manifest from `source` while preserving any server-synced `scp:assets/v1` overrides.
     pub fn reload_from_source(&mut self, source: Option<&ResourceSource>) {
         let mut next = Self::load_from_source(source);
@@ -1134,6 +1139,33 @@ fn procedural_texture_from_parts(id: &str, parts: &[ScpPartSpec]) -> (u32, u32, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn new_session_keeps_pack_manifest_and_discards_old_server_overrides() {
+        use crate::resource_source::Resource;
+        let manifest = DEFAULT_MANIFEST_TOML.replace("scp-core-assets", "installed-project-pack");
+        let source = ResourceSource::indexed(BTreeMap::from([(
+            MANIFEST_PATH.into(),
+            Resource::bytes(manifest.into_bytes()),
+        )]));
+        let mut reg = ScpAssetRegistry::load_from_source(Some(&source));
+        let original = reg.sound("scp:radio.squelch").unwrap().ogg_path.clone();
+        reg.apply_sync(
+            "old-server",
+            &[("scp:radio.squelch".into(), "old-server.ogg".into())],
+        );
+        assert_eq!(
+            reg.sound("scp:radio.squelch").unwrap().ogg_path,
+            "old-server.ogg"
+        );
+        reg.reset_session_from_source(Some(&source));
+        assert_eq!(reg.pack_id, "installed-project-pack");
+        assert_eq!(reg.sound("scp:radio.squelch").unwrap().ogg_path, original);
+        // Subsequent ordinary pack reloads cannot resurrect the previous session's overrides.
+        reg.reload_from_source(Some(&source));
+        assert_eq!(reg.pack_id, "installed-project-pack");
+        assert_eq!(reg.sound("scp:radio.squelch").unwrap().ogg_path, original);
+    }
 
     #[test]
     fn embedded_manifest_loads_all_scp_entities_items_and_sounds() {

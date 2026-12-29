@@ -79,7 +79,8 @@ fn classified_key(key: &str) -> Option<bool> {
     // whitelists, version refusals, the account's session refusals and
     // Horizon's own refusals: never. Shutdowns, timeouts, a full server, a
     // slow login and the session servers being down: retry.
-    const NEVER: [&str; 18] = [
+    const NEVER: [&str; 19] = [
+        "disconnect.packetError",
         "multiplayer.disconnect.banned",
         "multiplayer.disconnect.ip_banned",
         "multiplayer.disconnect.kicked",
@@ -238,6 +239,16 @@ impl Hooks for AutoReconnect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn malformed_packets_do_not_trigger_reconnect_loops_in_any_language() {
+        assert!(!allowed(
+            "Ошибка сетевого протокола",
+            Some("disconnect.packetError"),
+            false
+        ));
+        assert!(allowed("Connection reset by peer", None, false));
+    }
 
     #[test]
     fn reconnect_keeps_the_selected_server_kind() {
